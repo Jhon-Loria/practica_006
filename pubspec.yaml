@@ -1,0 +1,67 @@
+name: practice_006
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  equatable: ^2.0.5
+  flutter_bloc: ^8.1.5
+  bloc: ^8.1.4
+  dartz: ^0.10.1
+  shared_preferences: ^2.2.3
+  get_it: ^7.7.0
+  icons_launcher: ^3.0.3
+  audioplayers: ^5.2.1
+  wave: ^0.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+  flutter_native_splash: ^2.4.1
+
+# ====================================================================
+# CONFIGURACIÓN DEL ÍCONO (flutter_launcher_icons)
+# ====================================================================
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/music.png"
+  
+  # Opcional para Android (Iconos Adaptativos):
+  # adaptive_icon_background: "#FFFFFF"
+  # adaptive_icon_foreground: "assets/imagen/gundam.png"
+
+# ====================================================================
+# CONFIGURACIÓN DEL SPLASH SCREEN (flutter_native_splash)
+# ====================================================================
+flutter_native_splash:
+  color: "#B8D4C8" # Verde pastel suave
+  image: "assets/images/music.png"
+  
+  # Opcional: Configuración para Dark Mode
+  # color_dark: "#2C3E37"
+  # image_dark: "assets/imagen/gundam.png"
+  
+  # Opcional: Para Android 12+
+  android_12:
+    image: "assets/images/music.png"
+    color: "#B8D4C8"
+
+# ====================================================================
+# CONFIGURACIÓN DE FLUTTER
+# ====================================================================
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/audio/
