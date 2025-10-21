@@ -32,13 +32,21 @@ class _TimerView extends StatelessWidget {
         children: [
           const Background(),
           Positioned.fill(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
+            child: SafeArea(
+              child: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top - MediaQuery.of(context).padding.bottom,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
                   Padding(
-                    padding: const EdgeInsets.only(top: 80.0, bottom: 40.0),
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.of(context).orientation == Orientation.portrait ? 80.0 : 40.0,
+                      bottom: 20.0,
+                    ),
                     child: Center(
                       child: BlocBuilder<TimerBloc, TimerState>(
                         builder: (context, state) {
@@ -54,8 +62,8 @@ class _TimerView extends StatelessWidget {
                             alignment: Alignment.center,
                             children: [
                               SizedBox(
-                                width: 300,
-                                height: 300,
+                                width: MediaQuery.of(context).orientation == Orientation.portrait ? 300 : 250,
+                                height: MediaQuery.of(context).orientation == Orientation.portrait ? 300 : 250,
                                 child: CircularProgressIndicator(
                                   value: state.initialDuration > 0
                                       ? state.duration / state.initialDuration
@@ -75,11 +83,11 @@ class _TimerView extends StatelessWidget {
                                 },
                                 child: Text(
                                   '$minutesStr:$secondsStr',
-                                  style: const TextStyle(
-                                    fontSize: 70,
+                                  style: TextStyle(
+                                    fontSize: MediaQuery.of(context).orientation == Orientation.portrait ? 70 : 60,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
-                                    shadows: [
+                                    shadows: const [
                                       Shadow(
                                         offset: Offset(2, 2),
                                         blurRadius: 4,
@@ -95,10 +103,14 @@ class _TimerView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 60.0), // Espacio entre círculo y botones
+                  SizedBox(
+                    height: MediaQuery.of(context).orientation == Orientation.portrait ? 60.0 : 30.0,
+                  ), // Espacio entre círculo y botones
                   const ActionsButtons(),
                   const _LapsView(),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -117,11 +129,17 @@ class _TimerView extends StatelessWidget {
           child: Builder(builder: (context) {
             return AlertDialog(
               title: const Text('Set Duration (in minutes)'),
-              content: TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  hintText: 'Enter duration in minutes',
+              content: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.3,
+                  maxWidth: MediaQuery.of(context).size.width * 0.8,
+                ),
+                child: TextField(
+                  controller: controller,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    hintText: 'Enter duration in minutes',
+                  ),
                 ),
               ),
               actions: [
@@ -159,10 +177,12 @@ class _LapsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<TimerBloc, TimerState>(
       builder: (context, state) {
-        if (state is! TimerTicking || state.laps.isEmpty) {
+        if ((state is! TimerTicking && state is! TimerPausedState) || state.laps.isEmpty) {
           return const SizedBox.shrink();
         }
-        return Expanded(
+        return Container(
+          height: 200,
+          margin: const EdgeInsets.all(16),
           child: ListView.builder(
             itemCount: state.laps.length,
             itemBuilder: (context, index) {
@@ -173,9 +193,24 @@ class _LapsView extends StatelessWidget {
                   .padLeft(2, '0');
               final secondsStr =
                   (duration % 60).floor().toString().padLeft(2, '0');
-              return ListTile(
-                title: Text('Lap ${state.laps.length - index}'),
-                trailing: Text('$minutesStr:$secondsStr'),
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.blue,
+                    child: Text('${state.laps.length - index}'),
+                  ),
+                  title: Text('Lap ${state.laps.length - index}'),
+                  subtitle: Text('Tiempo transcurrido'),
+                  trailing: Text(
+                    '$minutesStr:$secondsStr',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue,
+                    ),
+                  ),
+                ),
               );
             },
           ),

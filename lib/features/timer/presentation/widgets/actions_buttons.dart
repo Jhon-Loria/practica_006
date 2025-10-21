@@ -41,6 +41,19 @@ class ActionsButtons extends StatelessWidget {
                         context.read<TimerBloc>().add(const TimerReset()),
                   ),
                 ],
+              TimerPausedState() => [
+                  FloatingActionButton(
+                    child: const Icon(Icons.play_arrow),
+                    onPressed: () => context.read<TimerBloc>().add(
+                      TimerStarted(duration: state.duration),
+                    ),
+                  ),
+                  FloatingActionButton(
+                    child: const Icon(Icons.replay),
+                    onPressed: () =>
+                        context.read<TimerBloc>().add(const TimerReset()),
+                  ),
+                ],
               TimerFinished() => [
                   FloatingActionButton(
                     child: const Icon(Icons.replay),

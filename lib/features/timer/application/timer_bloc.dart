@@ -24,6 +24,7 @@ class TimerBloc extends Bloc<TimerEvent, TimerState> {
 
   final TimerRepository _timerRepository;
   final AudioPlayer _audioPlayer = AudioPlayer();
+  AudioPlayer? _currentAudioPlayer; // Para rastrear el audio activo
   static const int _duration = 600;
 
   StreamSubscription<int>? _tickerSubscription;
@@ -32,110 +33,103 @@ class TimerBloc extends Bloc<TimerEvent, TimerState> {
   Future<void> close() {
     _tickerSubscription?.cancel();
     _audioPlayer.dispose();
+    if (_currentAudioPlayer != null) {
+      _currentAudioPlayer!.dispose();
+    }
     return super.close();
   }
 
   void _onStarted(TimerStarted event, Emitter<TimerState> emit) {
-    print('🎵 Iniciando temporizador...');
+    print('⏰ Iniciando temporizador...');
     
-    // Solo reproducir audio si no está ya reproduciéndose o pausado
-    if (_audioPlayer.state == PlayerState.stopped) {
-      print('🎵 Reproduciendo audio desde el inicio...');
-      _playAudio();
-    } else if (_audioPlayer.state == PlayerState.paused) {
-      print('▶️ Reanudando audio desde donde se pausó...');
-      _audioPlayer.resume();
+    // Si el estado actual es TimerPausedState, mantener los laps existentes
+    if (state is TimerPausedState) {
+      print('▶️ Reanudando desde pausa - manteniendo laps...');
+      emit(TimerTicking(state.duration, state.initialDuration, state.laps));
+      _tickerSubscription?.cancel();
+      _tickerSubscription = _timerRepository
+          .ticker()
+          .listen((ticks) => add(TimerTicked(duration: state.duration - ticks)));
+    } else {
+      // Inicio normal
+      emit(TimerTicking(event.duration, event.duration, const []));
+      _tickerSubscription?.cancel();
+      _tickerSubscription = _timerRepository
+          .ticker()
+          .listen((ticks) => add(TimerTicked(duration: event.duration - ticks)));
     }
-    
-    emit(TimerTicking(event.duration, event.duration, const []));
-    _tickerSubscription?.cancel();
-    _tickerSubscription = _timerRepository
-        .ticker()
-        .listen((ticks) => add(TimerTicked(duration: event.duration - ticks)));
   }
 
   void _onTicked(TimerTicked event, Emitter<TimerState> emit) {
     if (event.duration > 0) {
       emit(TimerTicking(event.duration, state.initialDuration, state.laps));
     } else {
-      print('⏰ Temporizador terminado');
+      print('⏰ Temporizador terminado - reproduciendo audio...');
       emit(const TimerFinished());
+      // Reproducir audio después de emitir el estado
+      _playAudio();
     }
   }
 
   Future<void> _playAudio() async {
     try {
-      print('🔊 Iniciando reproducción de audio...');
+      print('🔊 Reproduciendo audio de finalización...');
       
-      // Detener cualquier audio que esté reproduciéndose
-      await _audioPlayer.stop();
-      print('🛑 Audio anterior detenido');
+      // Detener cualquier audio previo
+      if (_currentAudioPlayer != null) {
+        await _currentAudioPlayer!.stop();
+        await _currentAudioPlayer!.dispose();
+      }
       
-      // Configurar el volumen al máximo
-      await _audioPlayer.setVolume(1.0);
-      print('🔊 Volumen configurado al máximo');
+      // Crear un nuevo AudioPlayer
+      _currentAudioPlayer = AudioPlayer();
       
-      // Verificar que el archivo existe
-      print('📁 Verificando archivo: audio/out.mp3');
+      // Configurar el reproductor
+      await _currentAudioPlayer!.setVolume(1.0);
+      await _currentAudioPlayer!.setPlayerMode(PlayerMode.mediaPlayer);
       
-      // Reproducir el audio
-      await _audioPlayer.play(AssetSource('audio/out.mp3'));
-      print('✅ Audio reproducido exitosamente');
-      
-      // Verificar el estado del reproductor
-      final state = _audioPlayer.state;
-      print('📊 Estado del reproductor: $state');
+      // Reproducir el audio completo
+      await _currentAudioPlayer!.play(AssetSource('audio/out.mp3'));
+      print('✅ Audio de finalización reproducido');
       
     } catch (error) {
       print('❌ Error al reproducir audio: $error');
-      print('🔍 Tipo de error: ${error.runtimeType}');
-      
-      // Intentar con un enfoque alternativo
-      try {
-        print('🔄 Intentando método alternativo...');
-        await _audioPlayer.play(AssetSource('audio/out.mp3'), volume: 1.0);
-        print('✅ Audio reproducido con método alternativo');
-      } catch (error2) {
-        print('❌ Error en método alternativo: $error2');
-        
-        // Último intento con configuración diferente
-        try {
-          print('🔄 Último intento...');
-          await _audioPlayer.setPlayerMode(PlayerMode.mediaPlayer);
-          await _audioPlayer.play(AssetSource('audio/out.mp3'));
-          print('✅ Audio reproducido con PlayerMode.mediaPlayer');
-        } catch (error3) {
-          print('❌ Error final: $error3');
-        }
-      }
     }
   }
 
   void _onPaused(TimerPaused event, Emitter<TimerState> emit) {
     if (state is TimerTicking) {
-      print('⏸️ Pausando temporizador - pausando audio...');
-      _audioPlayer.pause(); // Pausar el audio en lugar de detenerlo
+      print('⏸️ Pausando temporizador - manteniendo laps...');
       _tickerSubscription?.pause();
-      emit(TimerInitial(state.duration));
+      emit(TimerPausedState(state.duration, state.initialDuration, state.laps));
     }
   }
 
   void _onReset(TimerReset event, Emitter<TimerState> emit) {
-    print('🔄 Reseteando temporizador - deteniendo audio...');
-    _audioPlayer.stop(); // Detener el audio cuando se resetea
+    print('🔄 Reseteando temporizador - deteniendo audio inmediatamente...');
+    
+    // Detener el audio inmediatamente
+    if (_currentAudioPlayer != null) {
+      _currentAudioPlayer!.stop();
+      _currentAudioPlayer!.dispose();
+      _currentAudioPlayer = null;
+    }
+    
     _tickerSubscription?.cancel();
     emit(const TimerInitial(_duration));
   }
 
   void _onLapPressed(TimerLapPressed event, Emitter<TimerState> emit) {
     if (state is TimerTicking) {
-      final laps = [state.duration, ...state.laps];
+      // Calcular el tiempo transcurrido (tiempo inicial - tiempo restante)
+      final tiempoTranscurrido = state.initialDuration - state.duration;
+      print('🏁 Registrando lap: $tiempoTranscurrido segundos transcurridos');
+      final laps = [tiempoTranscurrido, ...state.laps];
       emit(TimerTicking(state.duration, state.initialDuration, laps));
     }
   }
 
   void _onTestAudio(TimerTestAudio event, Emitter<TimerState> emit) {
-    print('🧪 Probando audio...');
-    _playAudio();
+    // Método vacío - no se usa
   }
 }

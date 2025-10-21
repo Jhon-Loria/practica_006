@@ -13,20 +13,20 @@ class CustomWaves extends StatelessWidget {
       config: CustomConfig(
         gradients: [
           [
-            const Color.fromRGBO(0, 0, 255, 1), // Azul fuerte
-            const Color.fromRGBO(0, 0, 255, 1),
+            const Color.fromRGBO(75, 0, 130, 1), // Azul morado oscuro
+            const Color.fromRGBO(75, 0, 130, 1),
           ],
           [
-            const Color.fromRGBO(0, 100, 255, 0.8), // Azul medio
-            const Color.fromRGBO(0, 100, 255, 0.8),
+            const Color.fromRGBO(106, 90, 205, 0.8), // Azul morado medio
+            const Color.fromRGBO(106, 90, 205, 0.8),
           ],
           [
-            const Color.fromRGBO(0, 150, 255, 0.6), // Azul claro
-            const Color.fromRGBO(0, 150, 255, 0.6),
+            const Color.fromRGBO(123, 104, 238, 0.6), // Azul morado claro
+            const Color.fromRGBO(123, 104, 238, 0.6),
           ],
           [
-            const Color.fromRGBO(100, 200, 255, 0.4), // Azul muy claro
-            const Color.fromRGBO(100, 200, 255, 0.4),
+            const Color.fromRGBO(147, 112, 219, 0.4), // Azul morado muy claro
+            const Color.fromRGBO(147, 112, 219, 0.4),
           ],
         ],
         durations: [30000, 21000, 18000, 50000],

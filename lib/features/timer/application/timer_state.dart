@@ -32,6 +32,15 @@ class TimerTicking extends TimerState {
   String toString() => 'TimerTicking { duration: $duration }';
 }
 
+/// The `TimerPausedState` class represents a state where the timer is paused.
+class TimerPausedState extends TimerState {
+  const TimerPausedState(int duration, int initialDuration, List<int> laps)
+      : super(duration, initialDuration, laps);
+
+  @override
+  String toString() => 'TimerPausedState { duration: $duration }';
+}
+
 /// The `TimerFinished` class represents a state where the timer has finished.
 class TimerFinished extends TimerState {
   const TimerFinished() : super(0, 0, const []);
